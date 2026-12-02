@@ -42,7 +42,7 @@ spec:
             # file: drop it (or re-base it) in the same change.
             image: &image
               repository: ghcr.io/anszom/rethink
-              tag: 0.1.4@sha256:bed0d44367866b3e7faafa759e67b7bd254aa380a4c68259d0c7838f31709641
+              tag: 0.1.5@sha256:dbbd83e76be018cf7c5bc02a31c492637896abbbcd2b509099184d679aa3fa48
             env:
               RETHINK_MQTT_PASSWORD:
                 valueFrom:
