@@ -15,7 +15,6 @@ spec:
   postBuild:
     substitute:
       APP: home-assistant-mcp
-      VOLSYNC_CACHE_STORAGECLASS: ceph-block
   prune: true
   sourceRef:
     kind: GitRepository

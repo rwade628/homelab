@@ -13,8 +13,12 @@ spec:
       - ${VOLSYNC_SNAP_ACCESSMODES:=ReadWriteOnce} # Use ReadOnlyMany for CephFS
     cacheAccessModes:
       - ${VOLSYNC_CACHE_ACCESSMODES:=ReadWriteOnce}
-    cacheCapacity: ${VOLSYNC_CAPACITY:=5Gi}
-    cacheStorageClassName: ${VOLSYNC_CACHE_STORAGECLASS:=openebs-hostpath}
+    # Kopia's cache holds metadata for the whole shared NFS repository, not just this app's
+    # data, so it is sized independently of the source PVC. Its working set is ~5.2-5.5 GB,
+    # which overflowed the old 5Gi default. Volsync can grow an existing ceph-block cache
+    # PVC but never shrink it, nor change its storage class.
+    cacheCapacity: ${VOLSYNC_CACHE_CAPACITY:=10Gi}
+    cacheStorageClassName: ${VOLSYNC_CACHE_STORAGECLASS:=ceph-block}
     compression: zstd-fastest
     copyMethod: Snapshot
     moverSecurityContext:
