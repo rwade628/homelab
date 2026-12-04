@@ -12,7 +12,7 @@ A GitOps-managed homelab Kubernetes cluster: **Talos Linux** nodes + **Flux** (v
 
 | Task | What it does |
 |------|-------------|
-| `task kubernetes:reconcile` | Force Flux to pull latest Git changes (`flux reconcile ks cluster --with-source`) |
+| `task kubernetes:reconcile` | Force Flux to pull latest Git changes (`flux reconcile ks flux-system --with-source`; the FluxInstance's root KS, which fans out to `cluster-apps`) |
 | `task kubernetes:apply-ks PATH=<ns>/<app> [NS=<namespace>]` | Force-apply a single Flux Kustomization from local disk, e.g. `PATH=o11y/gatus` |
 | `task kubernetes:kubeconform` | Validate all rendered manifests under `kubernetes/` with kubeconform (also runs in CI) |
 | `task kubernetes:resources` | Dump nodes/gitrepositories/kustomizations/helmreleases/certs/ingresses/pods (debugging snapshot) |
