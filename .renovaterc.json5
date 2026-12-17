@@ -135,6 +135,16 @@
     },
     // Holds
     {
+      // talosctl upgrade-k8s refuses a k8s minor the running Talos doesn't
+      // support ("unsupported upgrade path 1.37->1.38"): Talos 1.14.x tops out at
+      // k8s 1.37, and 1.38 needs Talos 1.15 (still rc as of 2026-12-17). Raise
+      // this cap in the same change that moves talosVersion to v1.15.x.
+      description: "Cap Kubernetes at the minor the running Talos supports",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
+      allowedVersions: "<1.38.0",
+    },
+    {
       // CoreDNS 1.14.3+ (chart >=1.46.3, appVersion 1.14.6 in 1.47.0) has an
       // autopath/prefetch cache race that intermittently drops A answers
       // (coredns/coredns#8390) -- see docs/adr/0011. Re-enable once that's fixed upstream.
