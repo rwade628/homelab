@@ -9,3 +9,4 @@ resources:
   - ./grafanadashboard.yaml
   - ./grafanadashboard-wifi-health.yaml
   # - ./prometheusrule.yaml
+  - ./prometheusrule-printer.yaml

@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# The Brother printer dropped off Wi-Fi on 2026-12-16 and nobody noticed for a
+# week. This watches Omada's client list instead of pinging the printer, so the
+# check itself can't keep it out of Deep Sleep (the suspected trigger).
+#
+# The count() guard keeps the alert quiet when the exporter reports no clients
+# at all. 1h is well above the longest gap seen before the real drop (18m,
+# 2026-10-10 to 2026-12-16).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: printer-rules
+spec:
+  groups:
+    - name: printer.rules
+      rules:
+        - alert: PrinterOffWifi
+          expr: |-
+            absent(omada_client_rssi_dbm{mac="F4-28-9D-9B-57-56"})
+              and on() (count(omada_client_rssi_dbm) > 0)
+          for: 1h
+          annotations:
+            summary: >-
+              The Brother printer has been missing from Wi-Fi for over an hour.
+              If it is powered on, power-cycle it.
+          labels:
+            severity: warning
