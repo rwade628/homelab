@@ -17,6 +17,7 @@ spec:
         - jetkvm-0.internal
         - jetkvm-1.internal
         - jetkvm-2.internal
+        - printer.internal
         - ser8a.internal
         - ser8b.internal
         - ser8c.internal
