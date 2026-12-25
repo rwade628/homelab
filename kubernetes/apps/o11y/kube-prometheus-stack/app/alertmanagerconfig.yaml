@@ -14,6 +14,12 @@ spec:
           - name: alertname
             value: InfoInhibitor
             matchType: =
+      # Always firing by design; only useful to an external dead man's switch
+      - receiver: blackhole
+        matchers:
+          - name: alertname
+            value: Watchdog
+            matchType: =
       - receiver: pushover
         matchers:
           - name: severity
@@ -64,8 +70,9 @@ spec:
               {{- end }}
             {{- end }}
           monospace: false
+          # 1 (bypasses quiet hours) if anything critical is firing, else 0
           priority: |-
-            {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
+            {{ $priority := 0 }}{{ range .Alerts.Firing }}{{ if eq .Labels.severity "critical" }}{{ $priority = 1 }}{{ end }}{{ end }}{{ $priority }}
           sendResolved: true
           sound: gamelan
           title: >-
