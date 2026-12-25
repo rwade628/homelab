@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone-strict/ingress-networking-v1.json
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: konflate-webhook-funnel
+  annotations:
+    # Public via Tailscale Funnel; needs the `funnel` nodeAttr on tag:k8s in the tailnet policy
+    tailscale.com/funnel: "true"
+spec:
+  ingressClassName: tailscale
+  rules:
+    - http:
+        paths:
+          # Only the webhook path is public (not the UI or /mcp), so there is deliberately no defaultBackend
+          - path: /hooks
+            pathType: Prefix
+            backend:
+              service:
+                name: konflate
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - konflate-webhook
