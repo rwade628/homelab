@@ -68,10 +68,23 @@ spec:
         supplementalGroups: [44]
     service:
       app:
+        # Keep the name (and tailnet address): a second service adds an "-app" suffix
+        forceRename: "{{ .Release.Name }}"
         type: LoadBalancer
         loadBalancerClass: tailscale
         annotations:
           tailscale.com/hostname: "{{ .Release.Name }}"
+        ports:
+          http:
+            port: *port
+      # Home address for http://jellyfin:8096 with Tailscale off (networking scripts/0010).
+      # Shares its IP with channels. Direct, because Channels returns 403 behind envoy.
+      lan:
+        controller: jellyfin
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: "10.0.10.152"
+          lbipam.cilium.io/sharing-key: media-lan
         ports:
           http:
             port: *port
@@ -82,6 +95,10 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
     persistence:
       config:
         existingClaim: jellyfin
