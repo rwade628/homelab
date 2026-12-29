@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/service
+# LAN address for jellyfin, so http://jellyfin:8096 works at home with Tailscale off:
+# DHCP's search domain turns "jellyfin" into jellyfin.internal, and the router
+# answers that with this IP (networking scripts/0010). Away from home MagicDNS
+# answers the same short name with the Tailscale Service's address.
+# One IP shared with channels-lan: same sharing-key, different ports.
+# Not behind envoy-internal because Channels returns 403 when a proxy sends
+# X-Forwarded-For. A separate Service, not a second one in the HelmRelease, so
+# the chart keeps the existing Service's name and its tailnet address.
+apiVersion: v1
+kind: Service
+metadata:
+  name: jellyfin-lan
+  annotations:
+    lbipam.cilium.io/ips: "10.0.10.152"
+    lbipam.cilium.io/sharing-key: media-lan
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector:
+    app.kubernetes.io/controller: jellyfin
+    app.kubernetes.io/instance: jellyfin
+    app.kubernetes.io/name: jellyfin
+  ports:
+    - name: http
+      port: 8096
+      protocol: TCP
+      targetPort: 8096
