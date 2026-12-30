@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# Blocky answers the router and nothing else on the LAN, and can't open
+# connections to the LAN, the cluster or the router. Selecting the pod turns on
+# default-deny in both directions; the kubelet's health checks still get in.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: blocky
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: blocky
+  ingress:
+    # Matching the router's address relies on Cilium's DSR mode, which keeps
+    # the client's source IP through the LoadBalancer.
+    - fromCIDR:
+        - 10.0.10.1/32
+      toPorts: &dns
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: o11y
+            app.kubernetes.io/instance: blackbox-exporter-lan
+      toPorts: *dns
+    # The HTTP port also serves an unauthenticated API that can turn blocking
+    # off, so only Prometheus reaches it.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: o11y
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 1.1.1.1/32
+        - 8.8.8.8/32
+      toPorts: *dns
+    # List downloads
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

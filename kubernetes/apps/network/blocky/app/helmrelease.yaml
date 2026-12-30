@@ -1,0 +1,140 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Blocky filters DNS for the house, as the router's upstream:
+#
+#   client -> router (static, FWD, adlist, cache) -> Blocky -> 1.1.1.1/8.8.8.8
+#
+# Clients never point here. The router's Netwatch falls back to public DNS when
+# this stops answering, so the cluster being down doesn't take DNS with it.
+# Router side and rollback: networking repo, scripts/0013.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app blocky
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      blocky:
+        replicas: 2
+        strategy: RollingUpdate
+        rollingUpdate:
+          unavailable: 0
+          surge: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        podDisruptionBudget:
+          minAvailable: 1
+        containers:
+          app:
+            image:
+              repository: spx01/blocky
+              tag: v0.39.0@sha256:2cf3aef8dded3d5d834685641ed87858abdca5057d54e138a397a67897bfbdd2
+            env:
+              BLOCKY_CONFIG_FILE: /config/config.yml
+              TZ: America/New_York
+            # Keep answering while Cilium stops sending queries here
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 10
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec: &spec
+                  exec:
+                    command: ["/app/blocky", "healthcheck"]
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness:
+                <<: *probe
+                spec:
+                  <<: *spec
+                  periodSeconds: 5
+                  failureThreshold: 2
+              # Lists download before it answers
+              startup:
+                <<: *probe
+                spec:
+                  <<: *spec
+                  periodSeconds: 5
+                  failureThreshold: 24
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The config names its own resolvers; the cluster's would loop back here
+      # through the router.
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["1.1.1.1", "8.8.8.8"]
+      priorityClassName: system-cluster-critical
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        # Lets the non-root process bind 53
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      # Two replicas on one node wouldn't survive losing it
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: *app
+    service:
+      dns:
+        controller: blocky
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: "10.0.10.153"
+        ports:
+          dns-udp:
+            port: 53
+            protocol: UDP
+          dns-tcp:
+            port: 53
+            protocol: TCP
+      metrics:
+        controller: blocky
+        ports:
+          http:
+            port: 4000
+    serviceMonitor:
+      app:
+        service:
+          identifier: metrics
+        endpoints:
+          - port: http
+    persistence:
+      config:
+        type: configMap
+        name: blocky-configmap
+        globalMounts:
+          - path: /config
+            readOnly: true
