@@ -13,6 +13,21 @@ spec:
     fullnameOverride: blackbox-exporter-lan
     config:
       modules:
+        # A name only Blocky blocks (it isn't on the router's adlist), so a real
+        # address means DNS is unfiltered: the router fell back to public
+        # resolvers, or Blocky is answering without its lists.
+        dns_filtered:
+          prober: dns
+          timeout: 5s
+          dns:
+            preferred_ip_protocol: ip4
+            query_name: client.aps.amazon-adsystem.com
+            query_type: A
+            valid_rcodes:
+              - NOERROR
+            validate_answer_rrs:
+              fail_if_none_matches_regexp:
+                - '.*\s0\.0\.0\.0$'
         http_2xx:
           prober: http
           timeout: 5s

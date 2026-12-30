@@ -1,0 +1,49 @@
+# DNS filter behind the router. Clients ask the router; the router asks this.
+upstreams:
+  # Same servers and order the router falls back to, in plain DNS. Encrypted
+  # upstream is a separate decision.
+  strategy: strict
+  groups:
+    default:
+      - 1.1.1.1
+      - 8.8.8.8
+# Resolves the list URLs. Never the cluster's DNS: that ends at the router,
+# which would ask Blocky.
+bootstrapDns:
+  - 1.1.1.1
+  - 8.8.8.8
+blocking:
+  denylists:
+    ads:
+      - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light.txt
+  # Exceptions: one name per line, *.name for a domain and its subdomains.
+  # An A lookup of a StevenBlack name is still blocked by the router's own
+  # adlist, so exempting one also needs a static FWD entry there.
+  allowlists:
+    ads:
+      - |
+        # none yet
+  clientGroupsBlock:
+    default:
+      - ads
+  blockType: zeroIp
+  blockTTL: 1m
+  loading:
+    # Exits if no list loads, so a pod never becomes ready unfiltered.
+    strategy: failOnError
+    refreshPeriod: 24h
+caching:
+  # The router's Netwatch health check asks for this name. Cached, it would
+  # keep passing for up to 5 minutes after the upstreams stop answering.
+  exclude:
+    - /^example\.com$/
+prometheus:
+  enable: true
+queryLog:
+  type: none
+ports:
+  dns: 53
+  http: 4000
+log:
+  level: info
