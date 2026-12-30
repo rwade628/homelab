@@ -17,6 +17,19 @@ spec:
       publicUrl: https://{{ .Release.Name }}.${SECRET_DOMAIN}
       mcp: true
       verifyImages: true
+      # Placeholders for previews only: konflate can't decrypt cluster-secrets,
+      # and k8s-gateway won't render with an empty domain
+      supply: |
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: cluster-secrets
+          namespace: network
+        stringData:
+          SECRET_DOMAIN: example.com
+          TAILSCALE_DOMAIN: example.ts.net
+          SECRET_ACME_EMAIL: acme@example.com
+          SECRET_CLOUDFLARE_TUNNEL_ID: 00000000-0000-0000-0000-000000000000
     secret:
       existingSecret: konflate-webhook-token-secret
     httpRoute:
