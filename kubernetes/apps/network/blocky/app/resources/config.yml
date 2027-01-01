@@ -16,23 +16,23 @@ blocking:
   denylists:
     # One list per group: when a refresh fails, Blocky keeps a group's old entries
     # only if nothing in that group loaded.
-    ads:
+    ads-stevenblack:
       - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
     # The author's own mirror: GitHub has suspended their account four times.
-    hagezi:
+    ads-hagezi:
       - https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/wildcard/light.txt
   # Exceptions: one name per line, *.name for a domain and its subdomains.
-  # They apply to every group above.
+  # They apply to every group above, whichever one they're listed under.
   # An A lookup of a StevenBlack name is still blocked by the router's own
   # adlist, so exempting one also needs a static FWD entry there.
   allowlists:
-    ads:
+    ads-stevenblack:
       - |
         # none yet
   clientGroupsBlock:
     default:
-      - ads
-      - hagezi
+      - ads-stevenblack
+      - ads-hagezi
   blockType: zeroIp
   blockTTL: 1m
   loading:
