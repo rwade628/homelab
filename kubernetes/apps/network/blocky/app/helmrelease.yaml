@@ -27,11 +27,19 @@ spec:
   values:
     controllers:
       blocky:
+        # Gives each replica its own list cache
+        type: statefulset
         replicas: 2
         strategy: RollingUpdate
-        rollingUpdate:
-          unavailable: 0
-          surge: 1
+        statefulset:
+          volumeClaimTemplates:
+            # Running pods hold the lists in memory; only starting one needs Ceph.
+            - name: cache
+              accessMode: ReadWriteOnce
+              size: 1Gi
+              storageClass: ceph-block
+              globalMounts:
+                - path: /cache
         annotations:
           reloader.stakater.com/auto: "true"
         podDisruptionBudget:
@@ -65,7 +73,7 @@ spec:
                   <<: *spec
                   periodSeconds: 5
                   failureThreshold: 2
-              # Lists download before it answers
+              # Saved lists load before it answers
               startup:
                 <<: *probe
                 spec:
@@ -95,6 +103,8 @@ spec:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
         # Lets the non-root process bind 53
         sysctls:
           - name: net.ipv4.ip_unprivileged_port_start

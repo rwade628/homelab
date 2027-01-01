@@ -14,31 +14,35 @@ bootstrapDns:
   - 8.8.8.8
 blocking:
   denylists:
-    ads:
+    # One list per group: when a refresh fails, Blocky keeps a group's old entries
+    # only if nothing in that group loaded.
+    ads-stevenblack:
       - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
-      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light.txt
+    # The author's own mirror: GitHub has suspended their account four times.
+    ads-hagezi:
+      - https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/wildcard/light.txt
   # Exceptions: one name per line, *.name for a domain and its subdomains.
+  # They apply to every group above, whichever one they're listed under.
   # An A lookup of a StevenBlack name is still blocked by the router's own
   # adlist, so exempting one also needs a static FWD entry there.
   allowlists:
-    ads:
+    ads-stevenblack:
       - |
         # none yet
   clientGroupsBlock:
     default:
-      - ads
+      - ads-stevenblack
+      - ads-hagezi
   blockType: zeroIp
   blockTTL: 1m
   loading:
-    # Exits if no list loads, so a pod never becomes ready unfiltered.
-    strategy: failOnError
-    # A list that fails to download is dropped until the next refresh, as long
-    # as another one loads, so refresh often.
+    # Starts from the lists saved in cachePath, then downloads in the background,
+    # so a pod can restart while a list is unavailable. With an empty cache it
+    # answers unfiltered until the downloads finish.
+    strategy: fast
     refreshPeriod: 4h
-    # Rides out a list briefly returning 404. Pods retry at startup too, before
-    # they answer: keep attempts x (timeout + cooldown) under the startup
-    # probe's 2 minutes.
     downloads:
+      cachePath: /cache
       timeout: 5s
       attempts: 5
       cooldown: 15s
