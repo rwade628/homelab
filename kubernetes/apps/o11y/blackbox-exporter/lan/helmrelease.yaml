@@ -56,10 +56,19 @@ spec:
       rules:
         - alert: LanProbeFailed
           expr: |-
-            probe_success{service="blackbox-exporter-lan"} == 0
+            probe_success{service="blackbox-exporter-lan", job!="probe/o11y/lan-dns-filtered"} == 0
           for: 15m
           labels:
             severity: critical
           annotations:
             summary: |-
               The probe targeting {{ $labels.instance }} is currently having connectivity issues
+        - alert: LanDnsFilterFailed
+          expr: |-
+            probe_success{job="probe/o11y/lan-dns-filtered"} == 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: |-
+              {{ $labels.instance }} isn't blocking a known ad domain. DNS may still be working but unfiltered: check that Blocky's lists loaded

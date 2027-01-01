@@ -32,7 +32,16 @@ blocking:
   loading:
     # Exits if no list loads, so a pod never becomes ready unfiltered.
     strategy: failOnError
-    refreshPeriod: 24h
+    # A list that fails to download is dropped until the next refresh, as long
+    # as another one loads, so refresh often.
+    refreshPeriod: 4h
+    # Rides out a list briefly returning 404. Pods retry at startup too, before
+    # they answer: keep attempts x (timeout + cooldown) under the startup
+    # probe's 2 minutes.
+    downloads:
+      timeout: 5s
+      attempts: 5
+      cooldown: 15s
 caching:
   # The router's Netwatch health check asks for this name. Cached, it would
   # keep passing for up to 5 minutes after the upstreams stop answering.
